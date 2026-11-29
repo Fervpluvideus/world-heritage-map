@@ -49,6 +49,10 @@ function rawInventoryProps(p){
 const HERITAGE_CONTENT_LOCALE = 'zh-Hans';
 const EMPTY_HERITAGE_TEXT = Object.freeze({});
 const inventoryTextCache = new WeakMap();
+const CATALOG_ID_FORMATS = {
+ P359:/^\d{1,8}$/,P380:/^(?:PA|IA|EA|AC|ACR)\d{5,14}$/i,P649:/^(?:[A-Z]{2})?\d{5,10}$/i,
+ P1216:/^\d{7}$/,P3728:/^\d{1,8}$/,P14061:/^\d{2},\d{8},\d{2}$/
+};
 const inventoryFieldKey = key => key.normalize('NFC').toLowerCase().replace(/[\s_-]/g, '');
 
 function canonicalContentLanguage(value) {
@@ -76,11 +80,47 @@ function pickLocalizedText(values, locale) {
 const INVENTORY_DATASETS = [
  {match:/^(?:jpn|jp)-.*(?:mlit|ksj|p32|kokudo)/i,names:[['P32_006','ja'],['culturalPropertyName','ja']],local:['ja']},
  {match:/^(?:kor|kr)-.*(?:korea-heritage-service|(?:^|[-_])khs(?:[-_]|$))/i,names:[['ccbaMnm1','ko'],['ccbaMnm2','ko-Hani']],descriptions:[['content','ko']],local:['ko'],identifier:'P14061'},
- {match:/^(?:usa|us)-.*(?:national-park-service.*national-regist|(?:^|[-_])nrhp(?:[-_]|$))/i,names:[['RESNAME','en']],local:['en'],identifier:'P649'},
- {match:/^fra-.*(?:pop.*merimee|merimee.*pop)/i,names:[['TICO','fr'],['titre_editorial_de_la_notice','fr']],descriptions:[['DESC','fr'],['description_de_l_edifice','fr']],local:['fr'],identifier:'P380'},
- {match:/^gbr-historic-england-|^gbr-.*national-heritage-list-for-england/i,names:[['ListEntryName','en']],local:['en']},
- {match:/^(?:twn|tw)-.*(?:boch|bureau-of-cultural-heritage)/i,names:[['caseName','zh-Hant'],['個案名稱','zh-Hant']],local:['zh-Hant']},
- {match:/^(?:hkg|hk)-.*(?:antiquities|declared-monuments)/i,names:[['NAME_TC','zh-Hant'],['NAME_SC','zh-Hans'],['NAME_EN','en']],local:['zh-Hant']}
+ {match:/^(?:usa|us)-.*(?:national-park-service.*national-regist|(?:^|[-_])nrhp(?:[-_]|$))/i,names:[['RESNAME','en']],local:['en'],identifier:'P649',idFields:['NRIS_Refnum','NRIS_REF','NRHP_Reference_Number'],normalized:true},
+ {match:/^fra-.*(?:pop.*merimee|merimee.*pop)/i,names:[['TICO','fr'],['titre_editorial_de_la_notice','fr']],descriptions:[['DESC','fr'],['description_de_l_edifice','fr']],local:['fr'],identifier:'P380',idFields:['REF','Reference','id'],normalized:true},
+ {match:/^gbr-historic-england-nhle-scheduled-monuments$/i,names:[['Name','en']],local:['en'],identifier:'P1216',idFields:['ListEntry','id'],normalized:true},
+ {match:/^gbr-historic-england-national-heritage-list-for-england/i,names:[['ListEntryName','en']],local:['en'],identifier:'P1216',idFields:['ListEntry','ListEntryNumber']},
+ {match:/^gbr-historic-environment-scotland-hes-canmore-/i,names:[['NMRSNAME','en']],local:['en'],normalized:true},
+ {match:/^gbr-historic-environment-scotland-hes-designations-/i,names:[['ENT_TITLE','en']],local:['en'],normalized:true},
+ {match:/^gbr-cadw-datamapwales-cadw-listed-buildings$/i,names:[['Name','']],local:['']},
+ {match:/^nld-rijksdienst-voor-het-cultureel-erfgoed-rce-rijksmonumenten-/i,names:[['objectnaam','nl'],['monumentnaam','nl']],local:['nl'],identifier:'P359',idFields:['rijksmonument_nummer','id']},
+ {match:/^nzl-heritage-new-zealand-pouhere-taonga-hnzpt-new-zealand-herita$/i,names:[['name','']],local:[''],identifier:'P3728',idFields:['listNumber','id']},
+ {match:/^nzl-land-information-new-zealand-linz-topo50-nz-pa-points-/i,names:[['name','']],local:['']},
+ {match:/^can-ministere-de-la-culture-et-des-communications-du-quebec-/i,names:[['nom_bien','fr']],local:['fr'],normalized:true},
+ {match:/^can-government-of-yukon-geoyukon-gy-cultureheritage-designated-/i,names:[['SITE_NAME','en']],local:['en'],normalized:true},
+ {match:/^can-nova-scotia-communities-culture-tourism-and-heritage-data-/i,names:[['property_name','en']],local:['en'],normalized:true},
+ {match:/^can-city-of-toronto-heritage-planning-toronto-heritage-register-/i,names:[['PROPERTY_NAME','en'],['BUILDING_NAME','en']],local:['en'],discardNormalized:true},
+ {match:/^can-parks-canada-agency-apca-open-data-parks-canada-administered$/i,names:[['NAME_EN','en'],['NAME_FR','fr']],local:['en','fr'],discardNormalized:true},
+ {match:/^aus-heritage-victoria-|^aus-tasmanian-heritage-council-/i,names:[['SITE_NAME','en'],['THR_NAME','en']],local:['en'],normalized:true},
+ {match:/^aus-heritage-nsw-nsw-dept-of-climate-change-|^aus-queensland-heritage-council-/i,names:[['ITEMNAME','en'],['placename','en']],local:['en'],normalized:true},
+ {match:/^aus-heritage-nsw-nsw-planning-hms-heritage-service-local-environ$/i,names:[['ITEMNAME','en'],['HERITAGE_NAME','en']],local:['en'],discardNormalized:true},
+ {match:/^aus-victorian-department-of-transport-and-planning-vicmap-planni$/i,names:[],local:[],discardNormalized:true},
+ {match:/^aus-dcceew-heritage-branch-|^aus-act-heritage-council-|^aus-department-of-climate-change-energy-/i,names:[['NAME','en']],local:['en']},
+ {match:/^deu-niedersachsisches-landesamt-|^deu-landesamt-fur-denkmalpflege-hessen-|^deu-lvr-adr-lwl-dlbw-|^deu-landkreis-ludwigslust-/i,names:[['siteName','de']],local:['de'],normalized:true},
+ {match:/^deu-generaldirektion-kulturelles-erbe-rlp-|^deu-landkreis-rostock-|^deu-denkmalschutzamt-hamburg-/i,names:[['denkmalbezeichnung','de'],['objektbezeichnung','de'],['bezeichnung','de']],local:['de'],normalized:true},
+ {match:/^deu-landesamt-fur-denkmalpflege-und-archaologie-sachsen-anhalt-/i,names:[['BEZEICHNUNG','de']],local:['de'],discardNormalized:true},
+ {match:/^esp-gobierno-de-aragon-|^esp-principado-de-asturias-|^esp-gobierno-de-canarias-/i,names:[['denominaci','es'],['nombre','es'],['deno_bic','es']],local:['es'],normalized:true},
+ {match:/^esp-generalitat-valenciana-conselleria-de-cultura-institut-carto$/i,names:[['denominacion','']],local:[''],normalized:true},
+ {match:/^ita-provincia-autonoma-di-bolzano-soprintendenza-beni-culturali-/i,names:[['DESCR_IT','it'],['DESCR_DE','de']],local:['it','de']},
+ {match:/^can-city-of-vancouver-heritage-register-vancouver-heritage-regis$/i,names:[['buildingnamespecifics','en']],local:['en']},
+ {match:/^ita-regione-lombardia-sirbec-bella-lombardia-/i,names:[['denominazione','it']],local:['it'],normalized:true},
+ {match:/^swe-riksantikvarieambetet-raa-bebyggelseregistret-/i,names:[['namn','sv']],local:['sv'],normalized:true},
+ {match:/^swe-riksantikvarieambetet-raa-kulturmiljoregistret-/i,names:[['namn','sv']],local:['sv']},
+ {match:/^dnk-slots-og-kulturstyrelsen-fund-og-fortidsminder-/i,names:[['lokalitetsnavn','da'],['navn','da']],local:['da'],discardNormalized:true},
+ {match:/^dnk-slots-og-kulturstyrelsen-fredede-og-bevaringsv-rdige-bygning$/i,names:[['bygningsnavn','da'],['navn','da']],local:['da'],discardNormalized:true},
+ {match:/^fin-museovirasto-finnish-heritage-agency-/i,names:[['kohdenimi','fi'],['nimi','fi']],local:['fi']},
+ {match:/^pol-narodowy-instytut-dziedzictwa-nid-pomniki-historii-/i,names:[['SITENAME','pl']],local:['pl'],normalized:true},
+ {match:/^bra-iphan-/i,names:[['identificacao_bem','pt']],local:['pt'],normalized:true},
+ {match:/^prt-patrimonio-cultural-i-p-ex-dgpc-portal-do-arqueologo-/i,names:[['SiteName','pt']],local:['pt']},
+ {match:/^nor-riksantikvaren-askeladden-via-geonorge-/i,names:[['lokalitetsnavn','no'],['navn','no']],local:['no']},
+ {match:/^ind-zenodo-academic-spatial-dataset-of-mature-harappan-sites-/i,names:[['site_name','']],local:['']},
+ {match:/^twn-ministry-of-culture-cloud-culture-tw-e-map-/i,names:[['name','zh-Hant']],local:['zh-Hant']},
+ {match:/^(?:twn|tw)-.*(?:boch|bureau-of-cultural-heritage)/i,names:[['caseName','zh-Hant'],['個案名稱','zh-Hant']],local:['zh-Hant'],normalized:true},
+ {match:/^(?:hkg|hk)-.*(?:antiquities|declared-monuments)/i,names:[['NAME_TC','zh-Hant'],['NAME_SC','zh-Hans'],['NAME_EN','en'],['NAME','']],local:['zh-Hant','']}
 ];
 
 const INVENTORY_TITLE_FIELDS = [
@@ -129,6 +169,7 @@ function inventoryHeritageText(p) {
  const dataset = INVENTORY_DATASETS.find(entry => entry.match.test(source));
  const raw = rawInventoryProps(p);
  const metadata = {...raw,...p};
+ if(dataset?.discardNormalized)metadata.source_name=p.name;
  const fields = new Map();
  for (const [obj,prefix] of [[raw,'props.'],[p,'']]) {
   for (const [field,value] of Object.entries(obj || EMPTY_HERITAGE_TEXT)) {
@@ -145,7 +186,8 @@ function inventoryHeritageText(p) {
   return null;
  }
  const names = Object.create(null), descriptions = Object.create(null);
- const validateName = value => validHeritageName(value,metadata);
+ const validateName = value => validHeritageName(clean(value).replace(/\[\[([^\[\]|]+)(?:\|([^\[\]|]+))?\]\]/g,(_,target,title)=>title||target)
+  .replace(/\{\{[^{}]*\}\}/g,''),metadata);
  for (const [field,language] of dataset?.names || []) {
   const name = readField(field,value => validHeritageName(value,metadata,true),language);
   if (name && !names[language]) names[language] = name;
@@ -157,6 +199,10 @@ function inventoryHeritageText(p) {
  for (const [obj,prefix] of [[raw,'props.'],[p,'']]) {
   for (const name of collectLocalizedFields(obj,prefix,'name',validateName)) names[name.language] ??= name;
   for (const intro of collectLocalizedFields(obj,prefix,'description',validSourceIntro)) descriptions[intro.language] ??= intro;
+ }
+ if(dataset?.normalized){
+  const language=dataset.local[0],text=validateName(p.name);
+  if(text&&!names[language])names[language]={text,language,field:'name'};
  }
  const declared = canonicalContentLanguage(firstName(metadata,['name:language','name_lang','label_lang','name_language']));
  const localName = (dataset?.local || []).map(language => names[language]).find(Boolean)
@@ -177,17 +223,18 @@ function inventoryHeritageText(p) {
   const text = typeof value === 'number'&&Number.isSafeInteger(value)?String(value):clean(value);
   return pattern.test(text)?text:'';
  })?.text;
+ const property=dataset?.identifier;
  let catalogId;
- if(dataset?.identifier==='P649'){
-  catalogId=identifierField('NRIS_Refnum',/^(?:[A-Z]{2})?\d{5,10}$/i)
-   || identifierField('NRIS_REF',/^(?:[A-Z]{2})?\d{5,10}$/i);
- }else if(dataset?.identifier==='P380'){
-  catalogId=identifierField('REF',/^(?:PA|IA|EA|AC|ACR)\d{5,14}$/i);
- }else if(dataset?.identifier==='P14061'){
+ if(property==='P14061'){
   const category=identifierField('ccbaKdcd',/^\d{2}$/);
-  const number=identifierField('ccbaAsno',/^\d{8}$/);
+  const number=identifierField('ccbaAsno',/^\d{8}(?:00000)?$/)?.slice(0,8);
   const region=identifierField('ccbaCtcd',/^\d{2}$/);
   if(category&&number&&region)catalogId=[category,number,region].join(',');
+ }else{
+  for(const field of dataset?.idFields||[]){
+   catalogId=identifierField(field,CATALOG_ID_FORMATS[property]);
+   if(catalogId)break;
+  }
  }
  const identifier=catalogId?{property:dataset.identifier,value:catalogId}:null;
  const result = {localName,names,descriptions,fallbackName,fallbackIntro,identifier};

@@ -1,6 +1,6 @@
 # 古迹名称与简介核查
 
-核查从主分支 V0.35 的提交 ed7ac4e 开始，回退点为 [backup/v0.35](https://github.com/Fervpluvideus/world-heritage-map/tree/backup/v0.35)。本轮先验证数据读取规则和身份匹配，逐国全量扫描仍待取得合并快照后执行。
+核查从主分支 V0.35 的提交 ed7ac4e 开始，回退点为 [backup/v0.35](https://github.com/Fervpluvideus/world-heritage-map/tree/backup/v0.35)。首批验证了字段和编号规则。2026-11-29 的 [23 个国家和地区核查](country-match-audit-2026-11-29.md) 已补上合并快照统计、真实瓦片样本及已恢复字段。
 
 ## 首批核查记录
 

@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {gunzipSync} = require('node:zlib');
 const {spawnSync} = require('node:child_process');
 
 const root = path.resolve(__dirname,'..');
@@ -32,9 +33,9 @@ const context = vm.createContext({
  }
 });
 const run = code => vm.runInContext(code,context);
-for (const file of ['heritage-text.js','sources.js','translate.js','list-search.js']) run(read(file));
+for (const file of ['heritage-text.js','data/catalog-zh.js','sources.js','translate.js','list-search.js']) run(read(file));
 run(inline);
-run('refreshNameLayers=()=>{}');
+run('refreshNameLayers=()=>{}; requestInventoryTextIndex=()=>{}');
 
 const korean = {
  source:'kor-korea-heritage-service-khs-open-api-heritage-list-and-per-it',iso3:'KOR',id:'1',
@@ -163,6 +164,29 @@ test('catalogue number can resolve a Chinese article, but ambiguous catalogue ma
  assert.equal(expression('label(p)'),'Église Sainte-Marie');
 });
 
+test('real Korean tile is restored by source, row ID and original ID together',()=>{
+ const source=korean.source;
+ const index=JSON.parse(gunzipSync(fs.readFileSync(path.join(root,'data/inventory-text/KOR.json.gz'))));
+ const raw={source,rid:3984612,iso3:'KOR',id:'15372',name:'문화유산자료',licence_class:'open'};
+ const record=expression("inventoryTextIndexes.set('KOR', realIndex); hwProperties(raw,hwDefs.find(x=>x.id==='inventory'))",{raw,realIndex:index});
+ assert.ok(record.recordUrl.startsWith('https://www.heritage.go.kr/'));
+ assert.ok(record.inventoryText.localName.text);
+ assert.notEqual(record.name,raw.name);
+ assert.equal(expression('inventoryIndexedFields({...raw,id:"a-different-record"},realIndex)'),null);
+});
+test('wrong upstream address or overlay title stays out of map titles',()=>{
+ const records=[
+  {source:'can-city-of-toronto-heritage-planning-toronto-heritage-register-',name:'418 BRUNSWICK AVE'},
+  {source:'aus-victorian-department-of-transport-and-planning-vicmap-planni',name:'HO - Heritage Overlay'},
+  {source:'dnk-slots-og-kulturstyrelsen-fund-og-fortidsminder-fredede-forti',name:'Rundhøj'}
+ ];
+ for(const raw of records)assert.equal(expression("label(hwProperties(raw,hwDefs.find(x=>x.id==='inventory')))",{raw}),'');
+});
+test('offline Chinese title requires the exact official register ID',()=>{
+ const raw={source:'nld-rijksdienst-voor-het-cultureel-erfgoed-rce-rijksmonumenten-n',id:'11901'};
+ assert.equal(expression("label(hwProperties(raw,hwDefs.find(x=>x.id==='inventory')))",{raw}),'台夫特市政廳');
+ assert.equal(expression("label(hwProperties({...raw,id:'99999999'},hwDefs.find(x=>x.id==='inventory')))",{raw}),'');
+});
 test('offline audit groups open records by dataset and country and reports replacements',()=>{
  const rows=[korean,japanese,american,{...american,id:'4',licence_class:'restricted'}];
  const result=spawnSync(process.execPath,[path.join(root,'scripts/audit-inventory.cjs'),'--snapshot','fixture'],{
