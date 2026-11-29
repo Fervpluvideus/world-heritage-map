@@ -1,0 +1,88 @@
+'use strict';
+
+const fs = require('node:fs');
+const readline = require('node:readline');
+const {parseArgs} = require('node:util');
+const {inventoryHeritageText,normalizeHeritageName,pickLocalizedText,rawInventoryProps,validHeritageName} = require('../heritage-text.js');
+
+const {values:args,positionals} = parseArgs({
+ allowPositionals:true,
+ options:{snapshot:{type:'string'},samples:{type:'string',default:'12'}}
+});
+const sampleLimit = Number(args.samples);
+if (positionals.length > 1 || !args.snapshot || !Number.isSafeInteger(sampleLimit) || sampleLimit < 0 || sampleLimit > 100) {
+ console.error('Usage: node scripts/audit-inventory.cjs [records.ndjson|-] --snapshot SNAPSHOT_ID [--samples 12]');
+ process.exit(2);
+}
+
+function newSummary() {
+ return {records:0,excludedByDisplayRules:0,missingRecordId:0,localNames:0,localNamesWithLanguage:0,
+  sourceDisplayNames:0,sourceChineseNames:0,descriptions:0,descriptionLanguageUnknown:0,
+  rejectedUpstreamNames:0,replacedUpstreamNames:0,unresolvedNames:0,unresolvedNamesWithLink:0,
+  countries:Object.create(null),titleFields:Object.create(null),descriptionFields:Object.create(null),samples:[]};
+}
+const increment = (counts,key) => {counts[key]=(counts[key]||0)+1};
+const value = item => typeof item === 'string' ? item.trim() : '';
+
+async function main() {
+ const path = positionals[0];
+ const input = !path || path === '-' ? process.stdin : fs.createReadStream(path);
+ const reader = readline.createInterface({input,crlfDelay:Infinity});
+ const report = {snapshot:args.snapshot,scope:'Input records only. Source-level fields; no remote or manual identity checks.',
+  inputRows:0,displayRows:0,byCountry:Object.create(null),byDataset:Object.create(null)};
+ for await (const line of reader) {
+  if (!line.trim()) continue;
+  report.inputRows++;
+  let row;
+  try {row=JSON.parse(line)} catch {throw Error('Invalid JSON on row '+report.inputRows)}
+  if (!row || typeof row !== 'object' || Array.isArray(row)) throw Error('Expected an object on row '+report.inputRows);
+  const country = value(row.iso3).toUpperCase() || 'UNKNOWN';
+  const source = value(row.source) || 'UNKNOWN';
+  const region = report.byCountry[country] ??= newSummary();
+  const dataset = report.byDataset[source] ??= newSummary();
+  const summaries = [region,dataset];
+  increment(dataset.countries,country);
+  if (value(row.licence_class).toLowerCase() !== 'open' || String(row.id||'').toLowerCase() === 'epsg:4326') {
+   for (const summary of summaries) summary.excludedByDisplayRules++;
+   continue;
+  }
+  report.displayRows++;
+  const recovered = inventoryHeritageText(row);
+  const local = recovered.localName;
+  const chinese = pickLocalizedText(recovered.names,'zh-Hans');
+  const selected = chinese || local || recovered.fallbackName;
+  const descriptions = Object.values(recovered.descriptions);
+  if (recovered.fallbackIntro) descriptions.push(recovered.fallbackIntro);
+  const upstream = value(row.name);
+  const metadata = {...rawInventoryProps(row),...row};
+  const rejected = !!upstream && !validHeritageName(upstream,metadata);
+  const replaced = !!upstream && !!selected && normalizeHeritageName(upstream) !== normalizeHeritageName(selected.text);
+  const id = String(row.rid||row.id||'');
+  for (const summary of summaries) {
+   summary.records++;
+   if (!id) summary.missingRecordId++;
+   if (local) summary.localNames++;
+   if (local?.language) summary.localNamesWithLanguage++;
+   if (selected) summary.sourceDisplayNames++;
+   if (chinese) summary.sourceChineseNames++;
+   if (descriptions.length) summary.descriptions++;
+   if (descriptions.length && descriptions.every(entry=>!entry.language)) summary.descriptionLanguageUnknown++;
+   if (rejected) summary.rejectedUpstreamNames++;
+   if (replaced) summary.replacedUpstreamNames++;
+   if (!selected) summary.unresolvedNames++;
+   if (!selected && row.url) summary.unresolvedNamesWithLink++;
+   if (selected) increment(summary.titleFields,selected.field);
+   for (const entry of descriptions) increment(summary.descriptionFields,entry.field);
+  }
+  if ((!selected || rejected || replaced) && dataset.samples.length < sampleLimit) {
+   dataset.samples.push({country,id,upstream,proposed:selected?.text||null,field:selected?.field||null,
+    language:selected?.language||null,url:value(row.url)||null});
+  }
+ }
+ for (const summary of Object.values(report.byCountry)) {
+  delete summary.samples;
+  delete summary.countries;
+ }
+ process.stdout.write(JSON.stringify(report,null,2)+'\n');
+}
+main().catch(error=>{console.error(error.message);process.exitCode=1});

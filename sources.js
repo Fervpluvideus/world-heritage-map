@@ -10,16 +10,25 @@ function openInventory(p){return String(p.licence_class||'').toLowerCase()==='op
 function saveExtraSources(){prefs.extraLayers=Object.fromEntries(EXTRA_DEFS.map(d=>[d.id,extraEnabled(d)]));writePrefs()}
 function resetExtraSources(){for(const d of EXTRA_DEFS){const i=extraControls.get(d.id);if(i){i.checked=d.enabled;if(d.enabled)loadExtra(d)}}saveExtraSources();refreshExtraStatus();queueAggregation()}
 function refreshExtraStatus(){$('extraStatus').textContent=EXTRA_DEFS.filter(extraEnabled).map(d=>{const s=extraStates.get(d.id);return d.title+'：'+(s?.state==='ready'?s.rows.length+' 个坐标记录':s?.state==='loading'?'加载中…':s?.state==='error'?'失败（'+s.error+'）':'等待加载')}).join(' · ');refreshLayerDetailsSummary()}
-function plainSourceText(v){return String(v||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,1800)}
 function validCoords(lon,lat){return [lon,lat].every(v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v)))&&Math.abs(Number(lon))<=180&&Math.abs(Number(lat))<=90}
 function externalFeature(p,lon,lat){return {geometry:{type:'Point',coordinates:[Number(lon),Number(lat)]},properties:{...p,lat:Number(lat),lon:Number(lon)}}}
 function unescoFeatures(r){
  const id=String(r.id_no||'');if(!/^\d+$/.test(id))return [];
  const name=clean(r.name_en),zh=clean(r.name_zh);if(!name&&!zh)return [];
- const base={sourceId:'unesco',sourceLabel:'UNESCO 世界遗产名录',catKey:'worldheritage',hasDesignation:true,conditionKey:'unknown',name,name_en:name,name_zh:zh,recordUrl:'https://whc.unesco.org/en/list/'+id+'/',recordIntro:plainSourceText(r.short_description_zh||r.short_description_en),recordIntroLang:r.short_description_zh?'zh':'en',recordCredit:'UNESCO · '+(clean(r.category)||'类别未标明')+' · CC BY-SA 4.0',kind:'世界遗产'};
+ const url='https://whc.unesco.org/en/list/'+id+'/';
+ const descriptions=Object.fromEntries([['zh',r.short_description_zh],['en',r.short_description_en]].flatMap(([language,raw])=>{
+  const text=validSourceIntro(raw);return text?[[language,{text,language,field:'short_description_'+language,url}]]:[];
+ }));
+ const base={sourceId:'unesco',sourceLabel:'UNESCO 世界遗产名录',catKey:'worldheritage',hasDesignation:true,
+  conditionKey:'unknown',name,name_en:name,name_zh:zh,recordUrl:url,sourceDescriptions:descriptions,
+  recordCredit:'UNESCO · '+(clean(r.category)||'类别未标明')+' · CC BY-SA 4.0',kind:'世界遗产'};
  let comp=[];try{comp=typeof r.components_list==='string'?JSON.parse(r.components_list):r.components_list||[]}catch(e){}
  const valid=Array.isArray(comp)?comp.filter(c=>validCoords(c.longitude,c.latitude)):[];
- if(valid.length)return valid.map((c,i)=>{const component=validHeritageName(c.name,base,true),recordCredit=base.recordCredit+' · 所属世界遗产：'+(zh||name)+(component?' · 分项：'+component:' · 分项名称未提供');return externalFeature({...base,id:id+'-'+String(c.ref||i),name:component,name_en:'',name_zh:'',recordCredit,recordIntro:base.recordIntro?'所属世界遗产总项目简介：'+base.recordIntro:''},c.longitude,c.latitude)});
+ if(valid.length)return valid.map((c,i)=>{
+  const component=validHeritageName(c.name,{...base,project_name:name,project:zh},true);
+  return externalFeature({...base,id:id+'-'+String(c.ref||i),name:component,name_en:'',name_zh:'',
+   sourceDescriptions:null,relatedHeritage:{name:zh||name,descriptions,url}},c.longitude,c.latitude);
+ });
  const g=r.coordinates?.geometry||r.coordinates,coords=g?.type==='Point'?[g.coordinates]:g?.type==='MultiPoint'?g.coordinates:[];
  if(coords.length)return coords.filter(c=>Array.isArray(c)&&validCoords(c[0],c[1])).map((c,i)=>externalFeature({...base,id:id+'-'+i},c[0],c[1]));
  const pt=r.geo_point_2d,lat=Array.isArray(pt)?pt[0]:pt?.lat,lon=Array.isArray(pt)?pt[1]:pt?.lon;

@@ -1,6 +1,6 @@
 
 /* Opt-in continuous translation of newly visible map names. Official Chinese labels always win. */
-const MAP_TRANSLATION_STORE='heritage.map.ai.names.v1',MAP_TRANSLATION_MAX=6000,MAP_TRANSLATION_BATCH=30;
+const MAP_TRANSLATION_STORE='heritage.map.ai.names.v2',MAP_TRANSLATION_MAX=6000,MAP_TRANSLATION_BATCH=30;
 let mapTranslationCache=null,mapTranslationJob=null;
 let translationNoticeTimer=null,translationNoticeDismissed=false;
 function resetTranslationNotice(){clearTimeout(translationNoticeTimer);translationNoticeTimer=null;translationNoticeDismissed=false}
@@ -8,11 +8,11 @@ function hideTranslationNotice(){clearTimeout(translationNoticeTimer);translatio
 const AUTO_TRANSLATION_DELAY=500,AUTO_TRANSLATION_INTERVAL=800;
 function translationZoomAllowed(){return ready&&map.getZoom()>=LABEL_MIN_ZOOM}
 let autoTranslation=false,autoTranslationTimer=null,autoTranslationLast=0,autoTranslationUsed=0,autoTranslationDone=0,autoTranslationAttempted=new Set(),autoTranslationEmptyRevision=-1;
-function rawMapName(p){const entry=nameMemo(p);if(entry.raw!==undefined)return entry.raw;return entry.raw=firstValidName(p,['label_local','name_local','name','label','name:en','name_en','label_en','int_name','official_name','loc_name','alt_name'])||validHeritageName(cachedNames(p).english,p)||otherLanguageName(p)||validHeritageName(parseWikiTag(p.wikipedia)?.title,p)||''}
+function rawMapName(p){return resolveHeritageText(p,'local').name}
 function mapTranslationKey(p){
  const name=rawMapName(p);if(!name)return '';
  const q=getQid(p),osm=p.osm_type&&p.osm_id?p.osm_type+'/'+p.osm_id:'';
- const identity=q?'wd:'+q:osm?'osm:'+osm:JSON.stringify([p.sourceId||p.sourceLabel||'',p.rid||p.id||'',p.source||'',Number.isFinite(p.lat)?p.lat.toFixed(5):'',Number.isFinite(p.lon)?p.lon.toFixed(5):'']);
+ const identity=osm?'osm:'+osm:p.sourceId==='wiki'&&q?'wd:'+q:JSON.stringify([p.sourceId||p.sourceLabel||'',p.rid||p.id||'',p.source||'',Number.isFinite(p.lat)?p.lat.toFixed(5):'',Number.isFinite(p.lon)?p.lon.toFixed(5):'']);
  return JSON.stringify([identity,name]);
 }
 function getMapTranslationCache(){

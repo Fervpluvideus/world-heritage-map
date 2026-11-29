@@ -174,6 +174,8 @@ python -m http.server 8000
 
 浏览器访问 `http://localhost:8000/`。需要网络与支持 WebGL 的现代浏览器。浏览器定位功能还受安全上下文及权限限制。
 
+古迹名称与简介的逐国核查进度、上游快照与离线扫描命令见[名录数据核查](docs/heritage-data-audit.md)。
+
 ## 反馈与贡献
 
 欢迎通过 [Issues](https://github.com/Fervpluvideus/world-heritage-map/issues) 提交功能建议、错误反馈与数据纠错线索。涉及具体古迹时，建议附上位置、原始条目链接及可核查资料。
