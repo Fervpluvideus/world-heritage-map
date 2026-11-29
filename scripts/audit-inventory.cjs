@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const {parseArgs} = require('node:util');
 const pathTools = require('node:path');
 const zlib = require('node:zlib');
-const {inventoryHeritageText,normalizeHeritageName,pickLocalizedText,rawInventoryProps,validHeritageName} = require('../heritage-text.js');
+const {inventoryHeritageText,normalizeHeritageName,pickLocalizedText,rawInventoryProps,validHeritageName,inventoryIndexedFields,applyInventoryFields} = require('../heritage-text.js');
 
 const {values:args,positionals} = parseArgs({
  allowPositionals:true,
@@ -39,11 +39,8 @@ function loadIndexes(directory) {
 
 function mapSourceTitle(row,indexes) {
  const {props,...tile} = row;
- if (row.id != null && row.rid != null) {
-  const entry = indexes.get(row.iso3)?.[row.source]?.[String(row.rid)];
-  if (entry?.[0] === String(row.id)) tile.props = entry[1];
- }
- const text = inventoryHeritageText(tile);
+ const fields = inventoryIndexedFields(tile,indexes.get(tile.iso3));
+ const text = inventoryHeritageText(applyInventoryFields(tile,fields));
  return pickLocalizedText(text.names,'zh-Hans') || text.localName || text.fallbackName;
 }
 

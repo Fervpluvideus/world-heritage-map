@@ -44,8 +44,18 @@ function nameObject(v){
 }
 function rawInventoryProps(p){
  const objects=[p.props,p.properties,p.attributes,p.tags].map(nameObject).filter(Boolean);
- return objects.length?Object.assign({},...objects):null;
+ return objects.length<2?objects[0]||null:Object.assign({},...objects);
 }
+function inventoryIndexedFields(record,index){
+ if(record.rid==null||record.id==null)return null;
+ const entry=index?.[record.source]?.[String(record.rid)];
+ return entry?.[0]===String(record.id)?entry[1]:null;
+}
+
+function applyInventoryFields(record,fields){
+ return fields?{...record,props:{...fields,...rawInventoryProps(record)}}:record;
+}
+
 const HERITAGE_CONTENT_LOCALE = 'zh-Hans';
 const EMPTY_HERITAGE_TEXT = Object.freeze({});
 const inventoryTextCache = new WeakMap();
@@ -135,6 +145,14 @@ const INVENTORY_DATASETS = [
  {match:/^(?:hkg|hk)-.*(?:antiquities|declared-monuments)/i,names:[['NAME_TC','zh-Hant'],['NAME_SC','zh-Hans'],['NAME_EN','en'],['NAME','']],local:['zh-Hant','']}
 ];
 
+const inventoryDatasetsBySource = new Map();
+function inventoryDataset(source){
+ if(inventoryDatasetsBySource.has(source))return inventoryDatasetsBySource.get(source);
+ const dataset=INVENTORY_DATASETS.find(entry=>entry.match.test(source));
+ inventoryDatasetsBySource.set(source,dataset);
+ return dataset;
+}
+
 const INVENTORY_TITLE_FIELDS = [
  'P32_006','ccbaMnm1','RESNAME','ListEntryName','TICO','caseName','個案名稱',
  '文化遺産名称','文化財名称','文化財名','文化財の名称','名称','NAME_TC','NAME_SC',
@@ -178,7 +196,7 @@ function validSourceIntro(value) {
 function inventoryHeritageText(p) {
  if (inventoryTextCache.has(p)) return inventoryTextCache.get(p);
  const source = clean(p.source).toLowerCase();
- const dataset = INVENTORY_DATASETS.find(entry => entry.match.test(source));
+ const dataset = inventoryDataset(source);
  const raw = rawInventoryProps(p);
  const metadata = {...raw,...p};
  if(dataset?.requireToponym&&!/(?:^|,)\s*Toponym\s*(?:,|$)/i.test(clean(raw?.['Name Type'])))metadata.program_name=raw?.['Resource Name'];
@@ -263,5 +281,5 @@ function otherLanguageName(p) { return localizedNameEntry(p)?.text || ''; }
 
 if (typeof module !== 'undefined') {
  module.exports = {inventoryHeritageText, normalizeHeritageName, validHeritageName, rawInventoryProps,
-  pickLocalizedText, canonicalContentLanguage};
+  pickLocalizedText, canonicalContentLanguage, inventoryIndexedFields, applyInventoryFields};
 }

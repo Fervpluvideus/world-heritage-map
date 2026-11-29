@@ -236,3 +236,17 @@ test('records with matching geometry and local IDs in different inventories reta
  const b={...a,properties:{...a.properties,source:'catalog-b',rid:20}};
  assert.notEqual(expression('pointKey(a)',{a}),expression('pointKey(b)',{b}));
 });
+
+test('another country’s index keeps cached marker properties and the matching index refreshes them',()=>{
+ const raw={source:korean.source,iso3:'KOR',rid:3984612,id:'15372',name:'문화유산자료'};
+ const feature={properties:raw};
+ const index=JSON.parse(gunzipSync(fs.readFileSync(path.join(root,'data/inventory-text/KOR.json.gz'))));
+ expression("inventoryTextIndexes.delete('KOR')",{feature,index});
+ const before=expression("pointProperties(feature,hwDefs.find(x=>x.id==='inventory'),127,37)");
+ expression("inventoryTextIndexes.set('FIN',{})");
+ assert.equal(expression("pointProperties(feature,hwDefs.find(x=>x.id==='inventory'),127,37)"),before);
+ expression("inventoryTextIndexes.set('KOR',index)");
+ const after=expression("pointProperties(feature,hwDefs.find(x=>x.id==='inventory'),127,37)");
+ assert.notEqual(after,before);
+ assert.ok(after.inventoryText.localName.text);
+});

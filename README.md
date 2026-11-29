@@ -8,7 +8,7 @@
 <p>跨越语言的边界，探索人类文明的共同记忆。</p>
 
 <a href="https://fervpluvideus.github.io/world-heritage-map/"><img alt="打开世界古迹图" src="https://img.shields.io/badge/在线探索-Live%20Map-28594d?style=for-the-badge"></a>
-<a href="https://github.com/Fervpluvideus/world-heritage-map"><img alt="版本 0.35" src="https://img.shields.io/badge/Version-0.35-8b704b?style=for-the-badge"></a>
+<a href="https://github.com/Fervpluvideus/world-heritage-map"><img alt="版本 0.36" src="https://img.shields.io/badge/Version-0.36-8b704b?style=for-the-badge"></a>
 <a href="https://github.com/Fervpluvideus/world-heritage-map/issues"><img alt="反馈与建议" src="https://img.shields.io/badge/反馈与建议-Issues-526b63?style=for-the-badge"></a>
 
 <p><strong>全球古迹探索 · 中文统一展示 · 历史地图叠加</strong></p>
@@ -86,6 +86,7 @@
 - V0.29：卫星图源仅保留 ArcGIS World Imagery，标注「仅交流学习使用」。直接使用 Esri 服务，公开网站使用授权尚待核实；说明文字不构成授权。
 
 - V0.27：中性实时磨砂玻璃，使用浏览器 backdrop-filter 对当前地图画面模糊；支持关闭效果。
+- **V0.36（2026-11-29）**：重新核查「各国遗产名录」图层的 260 个来源、191 个上游地区代码与 3,728,807 条开放可定位记录。修正类别、地址和项目名冒充古迹名的问题，恢复韩国、芬兰、荷兰、冰岛等名录的本地名称，补齐部分比利时、瑞士、德国等名录的名称字段。接入 1,532 个按登记编号与中文维基实体核验的中文关联。日本 P32 支持在浏览器本地导入，供非商用学习。统一在线地图与离线核查的编号匹配逻辑，补充索引按地区请求并复用缓存，减少聚合重复计算。 [逐地区与逐名录核查](docs/inventory-name-audit-2026-11-29.md)
 - V0.35：扩大多国名称字段覆盖（瑞典 namn、葡萄牙 Designacao，以及波兰、西班牙、德国、荷兰、北欧等候选字段）；读取多语言嵌套属性、official_name/loc_name/alt_name。图层分类→连接详情与数据说明提供按需名称审计，可对当前已加载原始记录（包括隐藏点位及轮廓）分类计数并导出 JSON，详细样本最多 1500 条；不额外联网、不改变正常渲染性能。统计不是全球完整名录或实际无名证明。
 - V0.34：点位与屏幕内轮廓瓦片片段共享 2500 条显示保护，超过上限静默隐藏古迹图标、名称与轮廓，缩放或筛选后自动恢复。保留拖动时的轮廓绘制、实时毛玻璃与点位预加载；计数与聚合采用自适应节流，复用名称和记录属性缓存。跨瓦片轮廓按片段保守计数，透明轮廓用于检测恢复条件，不参与点击。
 - V0.33：扩充各国名录的原始名称字段适配，包括日本国土数值信息 P32_006、美国 NRHP RESNAME、加拿大 NAME/NOM、澳大利亚 NAME、台湾 caseName、香港 NAME_TC 等，另增加意大利、巴西、新西兰名称栏目兼容候选。原始字段必须存在才可恢复，保留来源语言，扩展认定类型误用识别。不代表已遍历全部上游瓦片。
@@ -136,6 +137,7 @@ AI 为可选功能，不影响基础地图使用。用户需自行提供 DeepSee
 | 来源 | 用途 | 许可或说明 |
 | --- | --- | --- |
 | [Heritage Watch AI](https://terria-catalog.prod.heritagewatch.ai/tools/) | 全球古迹矢量数据及建筑轮廓 | 按上游数据来源及许可使用 |
+| [日本国土交通省 P32](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html) | 都道府县指定文化财，用户下载后本地导入 | 非商用学习，遵循原始数据使用条款 |
 | [UNESCO DataHub](https://data.unesco.org/explore/dataset/whc001/) | 世界遗产及分项坐标 | CC BY-SA 4.0；不自动复用第三方图像 |
 | [Pleiades](https://pleiades.stoa.org/downloads) | 古代地名及代表坐标 | CC BY 3.0，须保留贡献者署名 |
 | [OpenHistoricalMap](https://www.openhistoricalmap.org/copyright) | 历史矢量要素 | 通常 CC0，部分要素独立开放许可 |
