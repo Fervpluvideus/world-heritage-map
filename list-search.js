@@ -51,7 +51,7 @@ function parseListAIIds(raw,length){let s=String(raw||'').trim().replace(/^\x60{
 async function searchListAI(){
  const query=$('listQuery').value.trim();if(!query||listSearchJob)return;
  if(!dsKey||!dsModel||!dsModels.includes(dsModel)){listSearchNotice='请先在 AI 设置配置 DeepSeek 密钥和模型。';renderList();return}
- const rows=listAICandidates();if(!rows.length){listSearchNotice='当前范围没有可发送给 AI 的古迹，本地图层可用普通搜索。';renderList();return}
+ const rows=listAICandidates();if(!rows.length){listSearchNotice='当前范围没有可发送给 AI 的古迹，P32 可用普通搜索。';renderList();return}
  if(rows.length>LIST_AI_LIMIT){listSearchNotice='当前范围有 '+rows.length+' 条记录，超过 AI 匹配上限 '+LIST_AI_LIMIT+'；请放大地图或先筛选图层。';renderList();return}
  if(!window.confirm('使用 DeepSeek 匹配当前 '+rows.length+' 条古迹记录？仅发送搜索词和必要的名称、类别等元数据，不联网搜索；可能产生 API 费用。'))return;
  const job={controller:new AbortController(),key:dsKey,model:dsModel};listSearchJob=job;listAIResult=null;listSearchNotice='';$('listSearchStop').hidden=false;$('listSearchSubmit').disabled=true;
