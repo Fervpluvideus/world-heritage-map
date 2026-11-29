@@ -32,7 +32,9 @@ function saveMapTranslations(){
 function mapTranslationTargets(rows,limit=Infinity){
  const seen=new Set(),out=[];
  for(const f of rows){
-  const p=f.properties,key=mapTranslationKey(p),name=rawMapName(p);
+  const p=f.properties;
+  if(p.sourceId==='jpn-p32')continue;
+  const key=mapTranslationKey(p),name=rawMapName(p);
   if(!key||!name||name.length>200||autoTranslationAttempted.has(key)||seen.has(key)||chinese(p)||translatedMapName(p))continue;
   seen.add(key);out.push({key,p,name});if(out.length>=limit)break;
  }
