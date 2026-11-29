@@ -21,7 +21,7 @@
 
 - 下载 MLIT 全国 ZIP，逐一核对 44 个 DBF 文件的行数和对应 GML 的实体数。两套文件均为 19,336 条，GML 的文化财名称字段全部有值。Shapefile 以 P32_006 保存名称，GML 以 culturalPropertyName 保存。原始规范的字段表没有独立简介字段。不要将整个 GML 数据集的标题、分类、地址或指定日期当作单条简介。
 - Heritage Watch AI 的 2026-11-26 清单仅列出 P32-14_01.shp（北海道，157 条）和 P32-14_47.shp（冲绳，277 条）。合计 434 条与清单一致，原包其余 42 个地区文件不在该次导出图层清单内。清单没有说明程序为何只选这两个文件。
-- 官网页面说明东京、奈良和大分未公开在这份 P32 数据中，基准日为 2014-01-31，坐标基于地址匹配等方式取得。P32 专属许可允许标明来源及加工者的非商用使用，排除复制件再分发。从 v0.37 起，日本 P32 为内置图层。地图进入日本范围后，浏览器按页读取河川财团公开服务的登记名和参考坐标，点位可作普通名称搜索。 [河川财团服务目录](https://www.arcgis.com/home/item.html?id=d22ff8a568f34d388bbd4857de8de23a) [MLIT 数据说明](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html) · [国土交通省许可](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html) · [原始全国 ZIP](https://nlftp.mlit.go.jp/ksj/gml/data/P32/P32-14/P32-14_00_GML.zip) · [上游清单](https://terria-catalog.prod.heritagewatch.ai/exports/sources/snapshots.json)
+- 官网页面说明东京、奈良和大分未公开在这份 P32 数据中，基准日为 2014-01-31，坐标基于地址匹配等方式取得。P32 专属许可允许标明来源及加工者的非商用使用，排除复制件再分发。v0.39 已移除独立 P32 图层。 [MLIT 数据说明](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html) · [国土交通省许可](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html) · [原始全国 ZIP](https://nlftp.mlit.go.jp/ksj/gml/data/P32/P32-14/P32-14_00_GML.zip) · [上游清单](https://terria-catalog.prod.heritagewatch.ai/exports/sources/snapshots.json)
 
 ~~~
 python scripts/audit-japan-p32.py P32-14_00_GML.zip --snapshot snapshots.json

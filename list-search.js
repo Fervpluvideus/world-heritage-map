@@ -45,13 +45,12 @@ function normalListMatch(p,query){const fields=listSearchFields(p).map(normalize
 function cancelListSearch(){if(listSearchJob){listSearchJob.controller.abort();listSearchJob=null}$('listSearchStop').hidden=true;$('listSearchSubmit').disabled=false}
 function resetListSearch(){cancelPlaceSearch();cancelListSearch();listAIResult=null;listSearchNotice='';$('listQuery').value=''}
 function setListMode(mode){cancelListSearch();listQueryMode=mode;listAIResult=null;listSearchNotice='';$('listQuery').placeholder=mode==='ai'?'输入地点名称或描述想找的古迹':'搜索城市、地区、古迹或类别';renderList()}
-function listAICandidates(){return listCandidates().filter(f=>f.properties.sourceId!=='jpn-p32')}
 function listCandidateSignature(rows){return JSON.stringify(rows.map(pointKey).sort())}
 function parseListAIIds(raw,length){let s=String(raw||'').trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');let ids;try{ids=JSON.parse(s)}catch(e){throw Error('模型未返回有效编号数组')};if(!Array.isArray(ids)||ids.some(x=>!Number.isInteger(x)||x<1||x>length))throw Error('模型返回了无效编号');return [...new Set(ids)]}
 async function searchListAI(){
  const query=$('listQuery').value.trim();if(!query||listSearchJob)return;
  if(!dsKey||!dsModel||!dsModels.includes(dsModel)){listSearchNotice='请先在 AI 设置配置 DeepSeek 密钥和模型。';renderList();return}
- const rows=listAICandidates();if(!rows.length){listSearchNotice='当前范围没有可发送给 AI 的古迹，P32 可用普通搜索。';renderList();return}
+ const rows=[...listCandidates()];if(!rows.length){listSearchNotice='当前范围没有已加载古迹。';renderList();return}
  if(rows.length>LIST_AI_LIMIT){listSearchNotice='当前范围有 '+rows.length+' 条记录，超过 AI 匹配上限 '+LIST_AI_LIMIT+'；请放大地图或先筛选图层。';renderList();return}
  if(!window.confirm('使用 DeepSeek 匹配当前 '+rows.length+' 条古迹记录？仅发送搜索词和必要的名称、类别等元数据，不联网搜索；可能产生 API 费用。'))return;
  const job={controller:new AbortController(),key:dsKey,model:dsModel};listSearchJob=job;listAIResult=null;listSearchNotice='';$('listSearchStop').hidden=false;$('listSearchSubmit').disabled=true;
@@ -59,7 +58,7 @@ async function searchListAI(){
  try{
   for(let i=0;i<rows.length;i+=LIST_AI_BATCH){
    if(listSearchJob!==job||job.controller.signal.aborted||dsKey!==job.key||dsModel!==job.model)break;
-   if(signature!==listCandidateSignature(listAICandidates()))throw Error('地图范围或筛选已改变，请重新匹配');
+   if(signature!==listCandidateSignature(listCandidates()))throw Error('地图范围或筛选已改变，请重新匹配');
    const batch=rows.slice(i,i+LIST_AI_BATCH);
    $('listSearchStatus').textContent='AI 正在匹配 '+(i+1)+'–'+(i+batch.length)+' / '+rows.length+' 条…';
    const entries=batch.map((f,j)=>({id:j+1,fields:listSearchFields(f.properties).map(v=>v.slice(0,180)).slice(0,16)}));
@@ -82,7 +81,7 @@ function renderList(){
  if(query&&listQueryMode==='normal')rows=rows.filter(f=>normalListMatch(f.properties,query));
  let waiting=false;
  if(query&&listQueryMode==='ai'){
-  if(listAIResult?.query===query&&listAIResult.signature===listCandidateSignature(listAICandidates()))rows=rows.filter(f=>listAIResult.matched.has(pointKey(f)));
+  if(listAIResult?.query===query&&listAIResult.signature===listCandidateSignature(rows))rows=rows.filter(f=>listAIResult.matched.has(pointKey(f)));
   else{if(listAIResult){listAIResult=null;listSearchNotice='地图范围或筛选已改变，请重新执行 AI 匹配。'}waiting=true}
  }
  if(!listSearchJob)$('listSearchStatus').textContent=listSearchNotice||(query&&listQueryMode==='normal'?'普通匹配 '+rows.length+' / '+total+' 条':listQueryMode==='ai'?'输入描述后点击搜索；AI 仅匹配当前已加载记录，可能计费。':'当前范围 '+total+' 条 · 输入地名并提交可全球定位。');

@@ -1,16 +1,15 @@
 
 /* Additional data providers and historical overlays. No paid API calls. */
 const EXTRA_DEFS=[
- {id:'unesco',title:'UNESCO 世界遗产',enabled:true,color:'#b58a28',load:loadUNESCO},
- {id:'pleiades',title:'Pleiades 古代地名',enabled:false,color:'#8a624e',load:loadPleiades},
- {id:'jpn-p32',title:'日本都道府县指定文化财（P32）',enabled:true,color:'#087b85',load:loadP32,inView:p32InView}
+ {id:'unesco',title:'UNESCO 世界遗产',enabled:true,color:'#b58a28'},
+ {id:'pleiades',title:'Pleiades 古代地名',enabled:false,color:'#8a624e'}
 ];
 const extraControls=new Map(),extraStates=new Map();
 function extraEnabled(d){return extraControls.get(d.id)?.checked===true}
 function openInventory(p){return String(p.licence_class||'').toLowerCase()==='open'&&String(p.id||'').toLowerCase()!=='epsg:4326'}
 function saveExtraSources(){prefs.extraLayers=Object.fromEntries(EXTRA_DEFS.map(d=>[d.id,extraEnabled(d)]));writePrefs()}
 function resetExtraSources(){for(const d of EXTRA_DEFS){const i=extraControls.get(d.id);if(i){i.checked=d.enabled;if(d.enabled)loadExtra(d)}}saveExtraSources();refreshExtraStatus();queueAggregation()}
-function refreshExtraStatus(){$('extraStatus').textContent=EXTRA_DEFS.filter(extraEnabled).map(d=>{const s=extraStates.get(d.id);return d.title+'：'+(s?.state==='ready'?s.rows.length+' 个坐标记录':s?.state==='loading'?'加载中…':s?.state==='error'?'失败（'+s.error+'）':d.inView?'浏览日本时自动加载':'等待加载')}).join(' · ');refreshLayerDetailsSummary()}
+function refreshExtraStatus(){$('extraStatus').textContent=EXTRA_DEFS.filter(extraEnabled).map(d=>{const s=extraStates.get(d.id);return d.title+'：'+(s?.state==='ready'?s.rows.length+' 个坐标记录':s?.state==='loading'?'加载中…':s?.state==='error'?'失败（'+s.error+'）':'等待加载')}).join(' · ');refreshLayerDetailsSummary()}
 function validCoords(lon,lat){return [lon,lat].every(v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v)))&&Math.abs(Number(lon))<=180&&Math.abs(Number(lat))<=90}
 function externalFeature(p,lon,lat){return {geometry:{type:'Point',coordinates:[Number(lon),Number(lat)]},properties:{...p,lat:Number(lat),lon:Number(lon)}}}
 function unescoFeatures(r){
@@ -79,21 +78,11 @@ async function loadPleiades(){
  const csv=await res.text();if(csv.length>35000000)throw Error('数据过大');return pleiadesFeatures(csv);
 }
 async function indexExternal(rows){const index=new Map();let i=0,lastYield=Date.now();for(const f of rows){const [lon,lat]=f.geometry.coordinates,key=Math.floor(lon===180?-180:lon)+'|'+Math.floor(lat);if(!index.has(key))index.set(key,[]);index.get(key).push(f);if(++i%2048===0&&Date.now()-lastYield>=12){await yieldToMap();lastYield=Date.now()}}return index}
-async function loadExtra(d,retry=false){
- const previous=extraStates.get(d.id);
- if(!extraEnabled(d)||['loading','ready'].includes(previous?.state)||(d.inView&&!d.inView()))return;
- if(d.inView&&!retry&&previous?.retryAt>Date.now())return;
- const state={state:'loading',rows:[]};extraStates.set(d.id,state);refreshExtraStatus();
- try{
-  const rows=await d.load();
-  state.index=await indexExternal(rows);
-  state.rows=rows;
-  state.state='ready';
- }catch(error){
-  state.state='error';
-  state.error=String(error.message||error).slice(0,80);
-  state.retryAt=Date.now()+30000;
- }finally{refreshExtraStatus();queueAggregation()}
+async function loadExtra(d){
+ if(!extraEnabled(d)||['loading','ready'].includes(extraStates.get(d.id)?.state))return;
+ const s={state:'loading',rows:[]};extraStates.set(d.id,s);refreshExtraStatus();
+ try{s.rows=await(d.id==='unesco'?loadUNESCO():loadPleiades());s.index=await indexExternal(s.rows);s.state='ready'}catch(e){s.state='error';s.error=String(e.message||e).slice(0,80)}
+ finally{refreshExtraStatus();queueAggregation()}
 }
 function extraVisibleFeatures(center,size,pad=0,collect=null){
  const out=[],condition=$('conditionFilter').value,designation=$('designationFilter').value,b=map.getBounds(),dx=(b.getEast()-b.getWest())*pad/Math.max(1,size.clientWidth),dy=(b.getNorth()-b.getSouth())*pad/Math.max(1,size.clientHeight),west=b.getWest()-dx,east=b.getEast()+dx,south=Math.max(-90,b.getSouth()-dy),north=Math.min(90,b.getNorth()+dy);
@@ -112,58 +101,12 @@ function extraVisibleFeatures(center,size,pad=0,collect=null){
  }
  return out;
 }
-const P32_SOURCE_URL='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html';
-const P32_SERVICE='https://services1.arcgis.com/JuTIUwaukdmbwINm/arcgis/rest/services/'+encodeURIComponent('国土数値情報_ポイントデータ')+'/FeatureServer/2/query';
-
-const P32_REGIONS=[[122,24,132,30],[129,30,143,41],[139,41,146,46]];
-
-function p32InView(){
- if(map.getZoom()<HERITAGE_MIN_ZOOM)return false;
- const bounds=map.getBounds();
- const west=bounds.getWest(),east=bounds.getEast(),south=bounds.getSouth(),north=bounds.getNorth();
- const wrap=Math.round(((west+east)/2-134)/360)*360;
- return P32_REGIONS.some(([left,bottom,right,top])=>west<=right+wrap&&east>=left+wrap&&south<=top&&north>=bottom);
-}
-
-async function loadP32(){
- const query=params=>fetchJson(P32_SERVICE+'?'+new URLSearchParams({f:'json',where:'1=1',...params}),{},18000);
- const {count}=await query({returnCountOnly:'true'});
- if(!Number.isSafeInteger(count)||count<=0)throw Error('P32 记录总数无效');
- const pageSize=2000,rows=[],seen=new Set();
- for(let first=0;first<count;first+=3*pageSize){
-  const pages=await Promise.all(Array.from({length:Math.min(3,Math.ceil((count-first)/pageSize))},(_,i)=>query({
-   outFields:'OBJECTID,P32_006',returnGeometry:'true',outSR:'4326',orderByFields:'OBJECTID ASC',
-   resultOffset:String(first+i*pageSize),resultRecordCount:String(pageSize)
-  })));
-  for(const page of pages){
-   if(!Array.isArray(page.features))throw Error('P32 记录格式无效');
-   for(const item of page.features){
-    const attributes=item.attributes||{};
-    const id=attributes.OBJECTID,name=clean(attributes.P32_006),x=item.geometry?.x,y=item.geometry?.y;
-    if(!Number.isSafeInteger(id)||seen.has(id)||!name||!validCoords(x,y))throw Error('P32 记录缺少有效名称、坐标或唯一编号');
-    seen.add(id);
-    const source='jpn-mlit-p32';
-    rows.push(externalFeature({
-     id:String(id),source,sourceId:'jpn-p32',sourceLabel:'日本国土交通省 · P32',iso3:'JPN',name,name_ja:name,
-     kind:'都道府县指定文化财',catKey:'inventory',conditionKey:'unknown',hasDesignation:true,
-     inventoryText:inventoryHeritageText({source,iso3:'JPN',props:{P32_006:name}}),
-     recordUrl:P32_SOURCE_URL,approxLocation:true,
-     recordCredit:'日本国土交通省《国土数値情報（都道府県指定文化財データ）》· 河川财团提供服务 · 世界古迹图绘制 · 2014-01-31 · 仅供非商用学习 · 位置为参考坐标'
-    },x,y));
-   }
-   await yieldToMap();
-  }
- }
- if(rows.length!==count)throw Error('P32 名录未完整加载');
- return rows;
-}
 function initExtraSources(){
  for(const d of EXTRA_DEFS){
   const lab=document.createElement('label'),i=document.createElement('input'),dot=document.createElement('span');i.type='checkbox';i.checked=prefEnabled('extraLayers',d.id,d.enabled);dot.className='sw';dot.style.background=d.color;lab.append(i,dot,d.title);$('extraFilters').append(lab);extraControls.set(d.id,i);
-  i.onchange=()=>{saveExtraSources();if(i.checked)loadExtra(d,true);refreshExtraStatus();queueAggregation()};
+  i.onchange=()=>{saveExtraSources();if(i.checked)loadExtra(d);refreshExtraStatus();queueAggregation()};
  }
  afterInitialPaint(()=>{for(const d of EXTRA_DEFS)if(extraEnabled(d))loadExtra(d)});
- map.on('moveend',()=>{for(const d of EXTRA_DEFS)if(d.inView)loadExtra(d)});
  initHistoryMaps();
 }
 const OHM_LAYERS=[
