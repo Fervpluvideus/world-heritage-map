@@ -35,7 +35,7 @@
 
 - 韩国 KHS 的 10,359 条可定位记录，全部由被误选的 ccmaName 类别切回 ccbaMnm1 原名。上游列表有韩文与汉字写法、详情记录号，当前导出没有 content 简介。
 - 荷兰 RCE 按官方 Extract_MRS 的 OBJ_RIJKSNUMMER 对照瓦片记录的 rijksmonument_nummer。只导入 OBJ_NAAM 有值且唯一的名称，最终匹配 8,333 行。 [RCE 项目与下载](https://www.cultureelerfgoed.nl/onderwerpen/r/rijksmonumentenregister/monumentendatabank) · [RCE 开放数据许可](https://data.overheid.nl/dataset/linked-data-rce)
-- 美国 NRHP、荷兰及英格兰从实际名录编号与 Wikidata 的中文站点链接预筛出 1,277、163 和 103 个编号候选。各抽查 12 项的中文百科页面，再核查编号是否唯一。通过 P649、P359、P1216 两道校验的分别为 12、12、10 个，已加入默认中文名称索引。其余候选未计入已核实数量。详情继续读取同 QID 的维基摘要。
+- 美国 NRHP、荷兰及英格兰从实际名录编号与 Wikidata 的中文站点链接筛出 1,277、163 和 103 个编号候选。以 P649、P359、P1216 批查登记编号的 Wikidata 实体唯一性，并对照中文维基百科页面的 QID，分别通过 1,184、161、94 个。美国有一批 90 个编号查询收到 HTTP 429，未完成核验的候选仍未接入。合计法国与新西兰后，共有 1,442 个经校验的登记编号可以使用中文百科标题，详情按同 QID 读取维基摘要。
 - 法国和新西兰的完整批量查询未完成。改用具体登记编号核查并通过两道校验，法国新增 2 个中文条目，新西兰新增 1 个。韩国本次 P14061 加中文维基链接的组合查询没有返回记录，可能与该 Wikidata 编号的覆盖有关。这里不能据此推断韩国古迹在中文维基的总覆盖率。
 
 ## 复核口径
