@@ -1,7 +1,6 @@
 'use strict';
 
 const fs = require('node:fs');
-const readline = require('node:readline');
 const {parseArgs} = require('node:util');
 const pathTools = require('node:path');
 const zlib = require('node:zlib');
@@ -48,15 +47,29 @@ function mapSourceTitle(row,indexes) {
  return pickLocalizedText(text.names,'zh-Hans') || text.localName || text.fallbackName;
 }
 
+async function* recordsByLine(input) {
+ let pending = '';
+ for await (const chunk of input.setEncoding('utf8')) {
+  pending += chunk;
+  let start = 0, end;
+  // Unicode line separators can occur inside JSON strings.
+  while ((end = pending.indexOf('\n',start)) !== -1) {
+   yield pending.slice(start,end);
+   start = end+1;
+  }
+  pending = pending.slice(start);
+ }
+ if (pending) yield pending;
+}
+
 async function main() {
  const indexes = loadIndexes(args['map-index-dir']);
  const path = positionals[0];
  const input = !path || path === '-' ? process.stdin : fs.createReadStream(path);
- const reader = readline.createInterface({input,crlfDelay:Infinity});
  const report = {snapshot:args.snapshot,scope:'Input records only. Source-level fields; no remote or manual identity checks.',
   mapModel:args['map-index-dir']?'Simulated tile fields and exact source/rid/id corrections; excludes Wikipedia, AI, and visibility limits.':null,
   inputRows:0,displayRows:0,byCountry:Object.create(null),byDataset:Object.create(null)};
- for await (const line of reader) {
+ for await (const line of recordsByLine(input)) {
   if (!line.trim()) continue;
   report.inputRows++;
   let row;

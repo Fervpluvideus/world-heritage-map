@@ -188,7 +188,8 @@ test('offline Chinese title requires the exact official register ID',()=>{
  assert.equal(expression("label(hwProperties({...raw,id:'99999999'},hwDefs.find(x=>x.id==='inventory')))",{raw}),'');
 });
 test('offline audit groups open records by dataset and country and reports replacements',()=>{
- const rows=[korean,japanese,american,{...american,id:'4',licence_class:'restricted'}];
+ const rows=[korean,japanese,{...american,props:{...american.props,description_en:'Built in 1880.\u2028Restored in 1990.'}},
+  {...american,id:'4',licence_class:'restricted'}];
  const result=spawnSync(process.execPath,[path.join(root,'scripts/audit-inventory.cjs'),'--snapshot','fixture'],{
   input:rows.map(r=>JSON.stringify(r)).join('\n'),encoding:'utf8'
  });
@@ -199,6 +200,7 @@ test('offline audit groups open records by dataset and country and reports repla
  assert.equal(report.byCountry.USA.excludedByDisplayRules,1);
  assert.equal(report.byDataset[korean.source].samples[0].field,'props.ccbaMnm1');
  assert.equal(report.byDataset[american.source].rejectedUpstreamNames,1);
+ assert.equal(report.byDataset[american.source].descriptions,1);
 });
 
 test('actual Brussels and Iceland tiles recover originals through matching source records',()=>{

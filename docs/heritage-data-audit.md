@@ -2,6 +2,8 @@
 
 核查从主分支 V0.35 的提交 ed7ac4e 开始，回退点为 [backup/v0.35](https://github.com/Fervpluvideus/world-heritage-map/tree/backup/v0.35)。首批验证了字段和编号规则。2026-11-29 的 [23 个国家和地区核查](country-match-audit-2026-11-29.md) 已补上合并快照统计、真实瓦片样本及已恢复字段。
 
+全量复核见 [各国遗产名录图层全量名称核查](inventory-name-audit-2026-11-29.md)，包含所有有开放点位的地区及来源。
+
 ## 首批核查记录
 
 2026 年 11 月 29 日查阅报告时，上游页面显示快照时间为 2026-11-26 12:15 UTC。下表的数量是上游各来源导出行数。它包含各来源自身的记录口径，尚未经过本项目的开放许可筛选或点／面合并。日本 P32 的全国包和波兰 NID 的合并快照已单独复核，详见下文。 [Heritage Watch AI 快照报告](https://terria-catalog.prod.heritagewatch.ai/tools/docs/snapshots-report.html)
