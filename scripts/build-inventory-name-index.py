@@ -11,6 +11,11 @@ from pathlib import Path
 
 
 PROVIDERS = {
+    "bel-urban-brussels-inventaire-du-patrimoine-architectural-irismo": {"NOM_FR": "NOM_FR", "NOM_NL": "NOM_NL"},
+    "che-kanton-luzern-denkmalpflege-und-archaologie-rawi-geoinformat": {"OBJEKTNAME": "OBJEKTNAME"},
+    "che-kanton-glarus-denkmalpflege-fachstelle-geoinformation-ortsbi": {"bezeichnung": "bezeichnung"},
+    "deu-denkmalschutzamt-hamburg-bkm-lgv-wfs-denkmalkartierung-baude": {"bezeichnung": "bezeichnung"},
+    "isl-minjastofnun-islands-served-by-landm-lingar-islands-geoserve": {"serheiti": "serheiti"},
     "kor-korea-heritage-service-khs-open-api-heritage-list-and-per-it": {
         "ccmaName": "ccmaName", "ccbaMnm1": "ccbaMnm1", "ccbaMnm2": "ccbaMnm2",
         "ccbaCpno": "ccbaCpno", "ccbaKdcd": "ccbaKdcd", "ccbaCtcd": "ccbaCtcd", "ccbaAsno": "ccbaAsno",
@@ -45,7 +50,7 @@ def generate(inputs, output, usa_candidates, dutch_names):
                 source = row["source"]
                 if row["licence_class"] != "open" or source not in PROVIDERS:
                     continue
-                if row["rid"] is None or row["id"] is None:
+                if row["rid"] is None or row["id"] is None or str(row["id"]).strip().lower() in {"", "none", "null", "undefined", "nan", "n/a"}:
                     continue
                 props = json.loads(row["props"]) if row.get("props") else row
                 if source.startswith("kor-"):

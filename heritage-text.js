@@ -101,7 +101,19 @@ const INVENTORY_DATASETS = [
  {match:/^aus-victorian-department-of-transport-and-planning-vicmap-planni$/i,names:[],local:[],discardNormalized:true},
  {match:/^aus-dcceew-heritage-branch-|^aus-act-heritage-council-|^aus-department-of-climate-change-energy-/i,names:[['NAME','en']],local:['en']},
  {match:/^deu-niedersachsisches-landesamt-|^deu-landesamt-fur-denkmalpflege-hessen-|^deu-lvr-adr-lwl-dlbw-|^deu-landkreis-ludwigslust-/i,names:[['siteName','de']],local:['de'],normalized:true},
- {match:/^deu-generaldirektion-kulturelles-erbe-rlp-|^deu-landkreis-rostock-|^deu-denkmalschutzamt-hamburg-/i,names:[['denkmalbezeichnung','de'],['objektbezeichnung','de'],['bezeichnung','de']],local:['de'],normalized:true},
+ {match:/^deu-generaldirektion-kulturelles-erbe-rlp-|^deu-landkreis-rostock-/i,names:[['denkmalbezeichnung','de'],['objektbezeichnung','de'],['bezeichnung','de']],local:['de'],normalized:true},
+ {match:/^deu-denkmalschutzamt-hamburg-bkm-lgv-wfs-denkmalkartierung-baude$/i,names:[['bezeichnung','de']],local:['de'],discardNormalized:true},
+ {match:/^bel-urban-brussels-inventaire-du-patrimoine-architectural-irismo$/i,names:[['NOM_FR','fr'],['NOM_NL','nl']],local:['fr','nl'],normalizedLanguage:'nl'},
+ {match:/^che-kanton-luzern-denkmalpflege-und-archaologie-rawi-geoinformat$/i,names:[['OBJEKTNAME','de']],local:['de'],discardNormalized:true},
+ {match:/^che-kanton-glarus-denkmalpflege-fachstelle-geoinformation-ortsbi$/i,names:[['bezeichnung','de']],local:['de'],discardNormalized:true},
+ {match:/^che-kanton-bern-denkmalpflege-amt-fur-geoinformation-bauinventar$/i,names:[],local:[],discardNormalized:true},
+ {match:/^isl-minjastofnun-islands-served-by-landm-lingar-islands-geoserve$/i,names:[['serheiti','is']],local:['is']},
+ {match:/^are-department-of-culture-and-tourism-abu-dhabi-adher-bayanat-ab$/i,names:[['NAME_ARA','ar'],['COMMON_NAME_ENG','en']],local:['ar'],normalized:true},
+ {match:/^usa-nyc-landmarks-preservation-commission-lpc-via-nyc-opendata-i$/i,names:[['build_nme','en']],local:['en']},
+ {match:/^zaf-city-of-cape-town-environmental-heritage-management-open-dat$/i,names:[],local:[],rejectStreetAddress:true},
+ {match:/^irl-national-monuments-service-department-of-housing-local-gover$/i,names:[],descriptions:[['WEB_NOTES','en']],local:[]},
+ {match:/^(?:afg-eamena-univ-oxford-zenodo-sistan-part-1-heritage-places-iran|irn-eamena-zenodo-10375902-sistan-part-1-heritage-places-eamena-)$/i,names:[['Resource Name','']],requireToponym:true,descriptions:[['General Description','']],local:[''],discardNormalized:true},
+ {match:/^(?:afg-eamena-univ-oxford-iconem-zenodo-heritage-dataset-around-tap|egy-eamena-(?:zenodo-15554610-|arce-endangered-hermitages-)|irn-eamena-zenodo-15698209-|lby-eamena-zenodo-(?:12801265-|17121834-))/i,names:[],descriptions:[['General Description','']],local:[],discardNormalized:true},
  {match:/^deu-landesamt-fur-denkmalpflege-und-archaologie-sachsen-anhalt-/i,names:[['BEZEICHNUNG','de']],local:['de'],discardNormalized:true},
  {match:/^esp-gobierno-de-aragon-|^esp-principado-de-asturias-|^esp-gobierno-de-canarias-/i,names:[['denominaci','es'],['nombre','es'],['deno_bic','es']],local:['es'],normalized:true},
  {match:/^esp-generalitat-valenciana-conselleria-de-cultura-institut-carto$/i,names:[['denominacion','']],local:[''],normalized:true},
@@ -169,7 +181,8 @@ function inventoryHeritageText(p) {
  const dataset = INVENTORY_DATASETS.find(entry => entry.match.test(source));
  const raw = rawInventoryProps(p);
  const metadata = {...raw,...p};
- if(dataset?.discardNormalized)metadata.source_name=p.name;
+ if(dataset?.requireToponym&&!/(?:^|,)\s*Toponym\s*(?:,|$)/i.test(clean(raw?.['Name Type'])))metadata.program_name=raw?.['Resource Name'];
+ const fallbackMetadata=dataset?.discardNormalized?{...metadata,source_name:p.name}:metadata;
  const fields = new Map();
  for (const [obj,prefix] of [[raw,'props.'],[p,'']]) {
   for (const [field,value] of Object.entries(obj || EMPTY_HERITAGE_TEXT)) {
@@ -186,8 +199,9 @@ function inventoryHeritageText(p) {
   return null;
  }
  const names = Object.create(null), descriptions = Object.create(null);
- const validateName = value => validHeritageName(clean(value).replace(/\[\[([^\[\]|]+)(?:\|([^\[\]|]+))?\]\]/g,(_,target,title)=>title||target)
-  .replace(/\{\{[^{}]*\}\}/g,''),metadata);
+ const looksLikeAddress = dataset?.rejectStreetAddress && /^\d{1,5}[a-z]?(?:[–-]\d+[a-z]?)?\s+.+?\s(?:street|road|avenue|lane|drive|way|close|crescent|place|terrace|boulevard)(?:\s*,|\s*$)/i;
+ const validateName = value => !looksLikeAddress || !looksLikeAddress.test(clean(value)) ? validHeritageName(clean(value).replace(/\[\[([^\[\]|]+)(?:\|([^\[\]|]+))?\]\]/g,(_,target,title)=>title||target)
+  .replace(/\{\{[^{}]*\}\}/g,''),fallbackMetadata) : '';
  for (const [field,language] of dataset?.names || []) {
   const name = readField(field,value => validHeritageName(value,metadata,true),language);
   if (name && !names[language]) names[language] = name;
@@ -200,8 +214,8 @@ function inventoryHeritageText(p) {
   for (const name of collectLocalizedFields(obj,prefix,'name',validateName)) names[name.language] ??= name;
   for (const intro of collectLocalizedFields(obj,prefix,'description',validSourceIntro)) descriptions[intro.language] ??= intro;
  }
- if(dataset?.normalized){
-  const language=dataset.local[0],text=validateName(p.name);
+ if(dataset?.normalized||dataset?.normalizedLanguage){
+  const language=dataset.normalizedLanguage??dataset.local[0],text=validateName(p.name);
   if(text&&!names[language])names[language]={text,language,field:'name'};
  }
  const declared = canonicalContentLanguage(firstName(metadata,['name:language','name_lang','label_lang','name_language']));

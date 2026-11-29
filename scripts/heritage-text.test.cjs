@@ -200,3 +200,37 @@ test('offline audit groups open records by dataset and country and reports repla
  assert.equal(report.byDataset[korean.source].samples[0].field,'props.ccbaMnm1');
  assert.equal(report.byDataset[american.source].rejectedUpstreamNames,1);
 });
+
+test('actual Brussels and Iceland tiles recover originals through matching source records',()=>{
+ const cases=[
+  [{iso3:'BEL',source:'bel-urban-brussels-inventaire-du-patrimoine-architectural-irismo',rid:462097,id:'78',name:'Smal-Wagner-Neubergerwijk'},
+   'Quartier Smal-Wagner-Neuberger','fr'],
+  [{iso3:'ISL',source:'isl-minjastofnun-islands-served-by-landm-lingar-islands-geoserve',rid:3492347,id:'32682'},
+   'Grund','is'],
+  [{iso3:'DEU',source:'deu-denkmalschutzamt-hamburg-bkm-lgv-wfs-denkmalkartierung-baude',rid:1420118,id:'DE.HH.UP_GEBAEUDE_2852',name:'St.-Lukas-Kirche'},
+   'St.-Lukas-Kirche','de']
+ ];
+ for(const [raw,title,lang] of cases){
+  const index=JSON.parse(gunzipSync(fs.readFileSync(path.join(root,'data/inventory-text',raw.iso3+'.json.gz'))));
+  const record=expression("inventoryTextIndexes.set(raw.iso3,realIndex); hwProperties(raw,hwDefs.find(x=>x.id==='inventory'))",{raw,realIndex:index});
+  assert.equal(record.inventoryText.localName.text,title);
+  assert.equal(record.inventoryText.localName.language,lang);
+ }
+});
+
+test('only titles from the record may replace affected address, class, and designation fallbacks',()=>{
+ const cases=[
+  [{source:'che-kanton-luzern-denkmalpflege-und-archaologie-rawi-geoinformat',name:'Wohn- und Geschäftshaus ([c] Wohnbauten)'},''],
+  [{source:'che-kanton-bern-denkmalpflege-amt-fur-geoinformation-bauinventar',name:'Dornhaldestrasse'},''],
+  [{source:'zaf-city-of-cape-town-environmental-heritage-management-open-dat',name:'44 Loop Street, Maitland'},''],
+  [{source:'zaf-city-of-cape-town-environmental-heritage-management-open-dat',name:'Oak Cottage'},'Oak Cottage'],
+  [{source:'irn-eamena-zenodo-10375902-sistan-part-1-heritage-places-eamena-',name:'UNESCO World Heritage List',props:{'Resource Name':'CVNS-IR','Name Type':'Alternative Reference'}},'']
+ ];
+ for(const [raw,title] of cases)assert.equal(expression("label(hwProperties(raw,hwDefs.find(x=>x.id==='inventory')))",{raw}),title);
+});
+
+test('records with matching geometry and local IDs in different inventories retain separate point keys',()=>{
+ const a={geometry:{coordinates:[4,50]},properties:{sourceLabel:'各国遗产名录',source:'catalog-a',rid:10,id:'1',inventoryText:{}}};
+ const b={...a,properties:{...a.properties,source:'catalog-b',rid:20}};
+ assert.notEqual(expression('pointKey(a)',{a}),expression('pointKey(b)',{b}));
+});
