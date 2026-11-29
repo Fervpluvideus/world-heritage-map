@@ -4,16 +4,42 @@
 
 ## 首批核查记录
 
-2026 年 11 月 29 日查阅报告时，上游页面显示快照时间为 2026-11-26 12:15 UTC。下表的数量是上游各来源导出行数。它包含各来源自身的记录口径，尚未经过本项目的开放许可筛选或点／面合并。日本 P32 报告的实写行数与调查记录数相差较大，差异原因留待比对完整原始文件与项目瓦片。 [Heritage Watch AI 快照报告](https://terria-catalog.prod.heritagewatch.ai/tools/docs/snapshots-report.html)
+2026 年 11 月 29 日查阅报告时，上游页面显示快照时间为 2026-11-26 12:15 UTC。下表的数量是上游各来源导出行数。它包含各来源自身的记录口径，尚未经过本项目的开放许可筛选或点／面合并。日本 P32 的全国包和波兰 NID 的合并快照已单独复核，详见下文。 [Heritage Watch AI 快照报告](https://terria-catalog.prod.heritagewatch.ai/tools/docs/snapshots-report.html)
 
 | 国家或地区 | 数据集 | 快照报告 | 本轮证据 |
 | --- | --- | --- | --- |
 | 韩国 | 国家遗产厅 KHS 本地名录 | 成功，15,935 行 | 韩文名与汉字名字段的原始文档，详情接口支持遗产资料。 [KHS API](https://khs.go.kr/html/HtmlPage.do?mn=NS_04_04_03&pg=%2Fpublicinfo%2Fpbinfo3_0202.jsp) |
-| 日本 | 都道府县指定文化财 P32 | 成功，434 行，调查栏 19,336 行 | P32_006 是文化财名称，P32_004 和 P32_005 是分类代码。 [P32 原始规范](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html) |
+| 日本 | 都道府县指定文化财 P32 | 导出 434 行，原始全国包 19,336 行 | 导出清单只列了北海道和冲绳的两个文件。 [P32 原始规范](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html) |
 | 美国 | NPS National Register of Historic Places | 成功，97,541 行 | 对照登记对象名称与多物业申报名称。 [GIS 字段](https://services.arcgis.com/Kky1VmxJleu73HxO/ArcGIS/rest/services/NRHP_Properties/FeatureServer/layers) · [NPS 下载](https://home.nps.gov/subjects/nationalregister/data-downloads.htm) |
 | 法国 | 文化部 POP Mérimée | 成功，46,783 行 | 区分登记标题与描述。 [文化部平台说明](https://www.culture.gouv.fr/rechercher-une-publication-du-ministere-de-la-culture/bases-de-donnees/la-plate-forme-ouverte-du-patrimoine-pop) · [Mérimée 数据字典](https://github.com/betagouv/pop/blob/master/apps/api/doc/merimee.md) |
 | 英国 · 英格兰 | Historic England NHLE 指定建筑 | 部分成功，516,299 行，原服务 781,237 行 | 后续单列导出不足。 [NHLE](https://historicengland.org.uk/listing/the-list/) |
-| 波兰 | NID 不动产与考古遗产地图 | 成功，708,412 行 | 上游报告注明当前端点只提供地图标记，缺少名称。需用同一记录编号对照名录详情以恢复名称。 [原始名录](https://dane.gov.pl/pl/dataset/1130) |
+| 波兰 | NID 不动产与考古遗产地图 | 成功，708,412 行 | 合并快照全量扫描确认没有名称，数字点位编号与登记册 INSPIRE 编号无法直接对应。 [原始名录](https://dane.gov.pl/pl/dataset/1130) |
+
+## 日本 P32 实测
+
+- 下载 MLIT 全国 ZIP，逐一核对 44 个 DBF 文件的行数和对应 GML 的实体数。两套文件均为 19,336 条，GML 的文化财名称字段全部有值。Shapefile 以 P32_006 保存名称，GML 以 culturalPropertyName 保存。原始规范的字段表没有独立简介字段。不要将整个 GML 数据集的标题、分类、地址或指定日期当作单条简介。
+- Heritage Watch AI 的 2026-11-26 清单仅列出 P32-14_01.shp（北海道，157 条）和 P32-14_47.shp（冲绳，277 条）。合计 434 条与清单一致，原包其余 42 个地区文件不在该次导出图层清单内。清单没有说明程序为何只选这两个文件。
+- 官网页面说明东京、奈良和大分未公开在这份 P32 数据中，基准日为 2014-01-31，并标注「非商用」。上游也标为 nc。按项目现有开放许可规则，本分支没有把这些记录作为开放名录导入。需要补齐日本现行覆盖时，应先筛选许可明确的其他官方名录，并核实记录级编号、日文名称与简介，按不同名录分别记录覆盖范围。 [MLIT 数据说明](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P32.html) · [原始 ZIP](https://nlftp.mlit.go.jp/ksj/gml/data/P32/P32-14/P32-14_00_GML.zip) · [上游清单](https://terria-catalog.prod.heritagewatch.ai/exports/sources/snapshots.json)
+
+~~~
+python scripts/audit-japan-p32.py P32-14_00_GML.zip --snapshot snapshots.json
+~~~
+
+## 波兰 NID 实测
+
+| 数据 | 记录数 | 读取结果 |
+| --- | ---: | --- |
+| Heritage Watch AI 合并快照中的 NID 地图标记 | 708,412 | 全部使用互不重复的数字点位编号。name 为空，记录链接指向数字编号的地图接口。 |
+| NID 不动产登记册 A，2026-09-30 版 | 81,279 | 每条都有波兰语登记名称，INSPIRE_ID 无重复。 |
+| NID 考古登记册 C，2026-09-30 版 | 7,843 | 每条都有波兰语登记名称，INSPIRE_ID 无重复。 |
+
+CSV 的 NAZWA 是发布者给出的登记名称。两份 CSV 还有年代、对象功能、地点与正式详情链接，未提供独立叙述性简介。点位数字编号与登记号属于不同命名空间。试查三个快照内的数字点位详情接口均返回 HTTP 503，尚未获得可证实的对应表。登记名称数不能用作已修复地图点数。
+
+如需在图上增加这些登记名称，先从官方 NID 地图下载带坐标的分省矢量名录，按相同 INSPIRE_ID 回连 A、C 两册，分别核对成功率，并对多几何或编号重复的记录查证范围。维护原地图标记时，只有拿到数字 ID 和 INSPIRE_ID 的可核实对应关系才可合并。详情可显示原文结构化字段和条目链接。波兰语叙述和中文百科简介仍要来自可复用的同一实体资料。 [NID 登记册说明](https://nid.pl/zasoby/rejestr-zabytkow-zasoby/) · [官方矢量下载说明](https://nid.pl/zasoby/) · [A 册 CSV](https://api.dane.gov.pl/media/resources/20261002/V_OTWARTE_DANE_ZESTWIENIE_ZRN.csv) · [C 册 CSV](https://api.dane.gov.pl/media/resources/20261002/V_OTWARTE_DANE_ZESTWIENIE_ZRA.csv)
+
+~~~
+python scripts/audit-poland-nid.py register-a.csv register-c.csv --parquet sources-all.parquet
+~~~
 
 ## 执行扫描
 

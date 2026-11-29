@@ -74,7 +74,7 @@ function pickLocalizedText(values, locale) {
 // Explicit field meanings come from the individual provider. National prefixes
 // alone do not establish the meaning of generic fields or the record's language.
 const INVENTORY_DATASETS = [
- {match:/^(?:jpn|jp)-.*(?:mlit|ksj|p32|kokudo)/i,names:[['P32_006','ja']],local:['ja']},
+ {match:/^(?:jpn|jp)-.*(?:mlit|ksj|p32|kokudo)/i,names:[['P32_006','ja'],['culturalPropertyName','ja']],local:['ja']},
  {match:/^(?:kor|kr)-.*(?:korea-heritage-service|(?:^|[-_])khs(?:[-_]|$))/i,names:[['ccbaMnm1','ko'],['ccbaMnm2','ko-Hani']],descriptions:[['content','ko']],local:['ko'],identifier:'P14061'},
  {match:/^(?:usa|us)-.*(?:national-park-service.*national-regist|(?:^|[-_])nrhp(?:[-_]|$))/i,names:[['RESNAME','en']],local:['en'],identifier:'P649'},
  {match:/^fra-.*(?:pop.*merimee|merimee.*pop)/i,names:[['TICO','fr'],['titre_editorial_de_la_notice','fr']],descriptions:[['DESC','fr'],['description_de_l_edifice','fr']],local:['fr'],identifier:'P380'},

@@ -204,6 +204,7 @@ function nameExpression({fallback=''}={}){
  return ['coalesce',...fields.map(key=>['case',['!=',['to-string',['coalesce',['get',key],'']],''],['to-string',['get',key]],null]),fallback];
 }
 function type(p){return p.historic||p.amenity||p.tourism||p.man_made||p.type||p.kind||p.category||''}function group(p){const h=p.historic||'';if(/fort|battlefield|citywalls|city_gate|tank|cannon|bunker/.test(h))return'military';if(/mine|railway|locomotive|ship|aircraft|technical|industrial/.test(h))return'industry';if(/ruins|archaeological|tomb/.test(h)||p.ruins==='yes'||p.building==='ruins')return'ruins';if(/memorial|monument|boundary_stone|milestone/.test(h))return'memorial';if(h)return'historic';if(p.heritage)return'heritage';if(p.amenity==='place_of_worship'||p.building==='church'||p.building==='cathedral')return'religion';if(p.tourism==='museum')return'museum';return'other'}
+const POLISH_NID_MARKER_SOURCE='pol-narodowy-instytut-dziedzictwa-nid-rejestr-zabytkow-nieruchom';
 const HW_ROOT='https://terria-catalog.prod.heritagewatch.ai/exports/';
 const hwDefs=[
  {id:'osm',title:'OSM 古迹',file:'osm-heritage-planet.pmtiles',layers:['osm'],kind:'point',color:'#a35b23',license:'© OpenStreetMap contributors, ODbL 1.0',enabled:true},
@@ -1129,7 +1130,11 @@ function showPhoto(figure,photo,token){
 }
 
 function sourceLinks(p,el){
- if(p.recordUrl&&safeHttpUrl(p.recordUrl))link(el,p.sourceId==='unesco'?'UNESCO 官方名录':p.sourceId==='pleiades'?'Pleiades 原始条目':'原始登记记录',p.recordUrl);
+ if(p.recordUrl&&safeHttpUrl(p.recordUrl)){
+  const title=p.source===POLISH_NID_MARKER_SOURCE?'NID 地图点位接口':
+   p.sourceId==='unesco'?'UNESCO 官方名录':p.sourceId==='pleiades'?'Pleiades 原始条目':'原始登记记录';
+  link(el,title,p.recordUrl);
+ }
  if(p.osm_type&&p.osm_id&&/^(node|way|relation)$/.test(p.osm_type)&&/^\d+$/.test(String(p.osm_id)))link(el,'OSM 原始条目','https://www.openstreetmap.org/'+p.osm_type+'/'+p.osm_id);
  const qid=getQid(p);if(qid)link(el,p.sourceId==='wiki'||cachedNames(p).id?'Wikidata 原始条目':'Wikidata 关联（待核）','https://www.wikidata.org/wiki/'+qid);
 }
@@ -1349,7 +1354,9 @@ function showDetail(p){
  if(p.recordCredit)addText(el,'p',p.recordCredit).className='hint';
  if(!sourceHeritageName(p)){
   const id=String(p.rid||p.id||getQid(p)||'');
-  if(id)addText(el,'p','原始记录编号 '+id).className='hint';
+  if(p.source===POLISH_NID_MARKER_SOURCE){
+   addText(el,'p','NID 点位导出未提供名称。点位编号 '+id).className='hint';
+  }else if(id)addText(el,'p','原始记录编号 '+id).className='hint';
  }
  const figure=addText(el,'figure','');figure.className='detail-photo';figure.hidden=true;
  const directPhoto=firstPhoto(directImageFiles(p),signal);directPhoto.then(photo=>showPhoto(figure,photo,token));

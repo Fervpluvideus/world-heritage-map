@@ -68,6 +68,15 @@ test('Japanese profile chooses the P32 original before the English fallback',()=
  assert.equal(expression("resolveHeritageText(hwProperties(record,hwDefs.find(x=>x.id==='inventory')),'en').name"),'Former Yamamoto Residence');
 });
 
+test('MLIT GML name is Japanese source text and P32 non-commercial rows stay outside the open layer',()=>{
+ const record={source:'jpn-ministry-of-land-infrastructure-transport-and-tourism-ksj-p3',
+  licence_class:'nc',id:'01-156',props:{culturalPropertyName:'オムサロ台地竪穴群',largeClassificationCode:'4'}};
+ const resolved=expression("inventoryHeritageText(record).localName",{record});
+ assert.equal(resolved.text,'オムサロ台地竪穴群');
+ assert.equal(resolved.language,'ja');
+ assert.equal(expression('openInventory(record)'),false);
+});
+
 test('NRHP resource name replaces the enclosing project name and matches the outline',()=>{
  assert.deepEqual([...expression("hwDefs.filter(x=>x.inventory).map(d=>label(hwProperties(record,d)))",{record:american})],['Jefferson School','Jefferson School']);
  const projectOnly={...american,props:{Name_of_Multiple_Property_Listi:american.name}};
