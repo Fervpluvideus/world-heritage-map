@@ -8,7 +8,7 @@
 <p>跨越语言的边界，探索人类文明的共同记忆。</p>
 
 <a href="https://fervpluvideus.github.io/world-heritage-map/"><img alt="打开世界古迹图" src="https://img.shields.io/badge/在线探索-Live%20Map-28594d?style=for-the-badge"></a>
-<a href="https://github.com/Fervpluvideus/world-heritage-map"><img alt="版本 0.37" src="https://img.shields.io/badge/Version-0.37-8b704b?style=for-the-badge"></a>
+<a href="https://github.com/Fervpluvideus/world-heritage-map"><img alt="版本 0.38" src="https://img.shields.io/badge/Version-0.38-8b704b?style=for-the-badge"></a>
 <a href="https://github.com/Fervpluvideus/world-heritage-map/issues"><img alt="反馈与建议" src="https://img.shields.io/badge/反馈与建议-Issues-526b63?style=for-the-badge"></a>
 
 <p><strong>全球古迹探索 · 中文统一展示 · 历史地图叠加</strong></p>
@@ -86,6 +86,7 @@
 - V0.29：卫星图源仅保留 ArcGIS World Imagery，标注「仅交流学习使用」。直接使用 Esri 服务，公开网站使用授权尚待核实；说明文字不构成授权。
 
 - V0.27：中性实时磨砂玻璃，使用浏览器 backdrop-filter 对当前地图画面模糊；支持关闭效果。
+- **V0.38（2026-11-29）**：修复全图自动翻译在构建名称请求时引用缺失函数而中断的问题，支持名录的三字母国家代码。发送请求前的本地错误直接报告，接口暂时性故障仍按原规则重试。
 - **V0.37（2026-11-29）**：日本 P32 纳入内置图层。浏览日本时自动读取河川财团公开服务，以日文原名绘制可点击点位，供非商用学习。
 - **V0.36（2026-11-29）**：重新核查「各国遗产名录」图层的 260 个来源、191 个上游地区代码与 3,728,807 条开放可定位记录。修正类别、地址和项目名冒充古迹名的问题，恢复韩国、芬兰、荷兰、冰岛等名录的本地名称，补齐部分比利时、瑞士、德国等名录的名称字段。接入 1,532 个按登记编号与中文维基实体核验的中文关联。日本 P32 支持在浏览器本地导入，供非商用学习。统一在线地图与离线核查的编号匹配逻辑，补充索引按地区请求并复用缓存，减少聚合重复计算。 [逐地区与逐名录核查](docs/inventory-name-audit-2026-11-29.md)
 - V0.35：扩大多国名称字段覆盖（瑞典 namn、葡萄牙 Designacao，以及波兰、西班牙、德国、荷兰、北欧等候选字段）；读取多语言嵌套属性、official_name/loc_name/alt_name。图层分类→连接详情与数据说明提供按需名称审计，可对当前已加载原始记录（包括隐藏点位及轮廓）分类计数并导出 JSON，详细样本最多 1500 条；不额外联网、不改变正常渲染性能。统计不是全球完整名录或实际无名证明。

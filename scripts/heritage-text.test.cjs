@@ -250,3 +250,32 @@ test('another country’s index keeps cached marker properties and the matching 
  assert.notEqual(after,before);
  assert.ok(after.inventoryText.localName.text);
 });
+
+test('automatic map translation sends country context and caches the returned names',async()=>{
+ const sent=[];
+ const records=[
+  {name:'Fort Thüngen',sourceId:'inventory',id:'1',iso3:'LUX',lat:49.618,lon:6.14,catKey:'fort'},
+  {name:'Fort de l’Écluse',sourceId:'osm',id:'2','addr:country':'fr',catKey:'fort'},
+  {name:'Fortezza Vecchia',sourceId:'osm',id:'3',catKey:'castle'}
+ ];
+ await expression(`(async()=>{
+  const previous={map,ready,dsKey,dsModel,dsModels,scalePaused,autoTranslation,dsRequest,updateAutoTranslationUI,mapTranslationNotice,updateTranslationStop,scheduleAutoTranslation,mapTranslationCache,autoTranslationUsed,autoTranslationDone,autoTranslationLast};
+  try{
+   ready=true;map={getZoom:()=>12,isMoving:()=>false};scalePaused=false;
+   dsKey='test-key';dsModel='test-model';dsModels=[dsModel];autoTranslation=true;mapTranslationCache=new Map();
+   updateAutoTranslationUI=mapTranslationNotice=updateTranslationStop=scheduleAutoTranslation=()=>{};
+   dsRequest=async(path,key,body)=>{
+    captured.push({path,entries:JSON.parse(body.messages[1].content)});
+    return {choices:[{finish_reason:'stop',message:{content:translatedReply}}]};
+   };
+   await translateViewport({targets:mapTranslationTargets(testRecords.map(properties=>({properties})))});
+   captured.push(testRecords.map(p=>translatedMapName(p)));
+  }finally{
+   ({map,ready,dsKey,dsModel,dsModels,scalePaused,autoTranslation,dsRequest,updateAutoTranslationUI,mapTranslationNotice,updateTranslationStop,scheduleAutoTranslation,mapTranslationCache,autoTranslationUsed,autoTranslationDone,autoTranslationLast}=previous);
+  }
+ })()`,{captured:sent,testRecords:records,translatedReply:['1：通根堡','2：莱克吕斯堡','3：利沃诺老堡'].join('\n')});
+ assert.equal(sent.length,2);
+ assert.equal(sent[0].path,'/chat/completions');
+ assert.deepEqual(Array.from(sent[0].entries,e=>e.country),['LUX','FR','']);
+ assert.deepEqual(Array.from(sent[1]),['通根堡','莱克吕斯堡','利沃诺老堡']);
+});
