@@ -8,7 +8,7 @@
 <p>跨越语言的边界，探索人类文明的共同记忆。</p>
 
 <a href="https://fervpluvideus.github.io/world-heritage-map/"><img alt="打开世界古迹图" src="https://img.shields.io/badge/在线探索-Live%20Map-28594d?style=for-the-badge"></a>
-<a href="https://github.com/Fervpluvideus/world-heritage-map"><img alt="版本 0.39" src="https://img.shields.io/badge/Version-0.39-8b704b?style=for-the-badge"></a>
+<a href="https://github.com/Fervpluvideus/world-heritage-map"><img alt="版本 0.40" src="https://img.shields.io/badge/Version-0.40-1d61df?style=for-the-badge"></a>
 <a href="https://github.com/Fervpluvideus/world-heritage-map/issues"><img alt="反馈与建议" src="https://img.shields.io/badge/反馈与建议-Issues-526b63?style=for-the-badge"></a>
 
 <p><strong>全球古迹探索 · 中文统一展示 · 历史地图叠加</strong></p>
@@ -86,6 +86,7 @@
 - V0.29：卫星图源仅保留 ArcGIS World Imagery，标注「仅交流学习使用」。直接使用 Esri 服务，公开网站使用授权尚待核实；说明文字不构成授权。
 
 - V0.27：中性实时磨砂玻璃，使用浏览器 backdrop-filter 对当前地图画面模糊；支持关闭效果。
+- **V0.40（2026-12-21）**：首页突出搜索入口，按 `/` 可快速搜索。更新历史地图、图层与详情面板，适配手机窄屏与深色模式。
 - **V0.39（2026-11-29）**：移除独立的日本 P32 图层和自动加载。
 - **V0.38（2026-11-29）**：修复全图自动翻译在构建名称请求时引用缺失函数而中断的问题，支持名录的三字母国家代码。发送请求前的本地错误直接报告，接口暂时性故障仍按原规则重试。
 - **V0.37（2026-11-29）**：日本 P32 纳入内置图层。浏览日本时自动读取河川财团公开服务，以日文原名绘制可点击点位，供非商用学习。
